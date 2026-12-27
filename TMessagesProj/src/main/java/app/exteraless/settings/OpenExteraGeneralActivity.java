@@ -90,18 +90,18 @@ public class OpenExteraGeneralActivity extends BaseNekoSettingsActivity {
     private int filterZalgoRow;
     private int generalDividerRow;
 
-    private int speedHeaderRow;
-    private int downloadSpeedRow;
-    private int uploadBoostRow;
-    private int speedDividerRow;
+    private int speedHeaderRow = -1;
+    private int downloadSpeedRow = -1;
+    private int uploadBoostRow = -1;
+    private int speedDividerRow = -1;
 
     private int networkHeaderRow;
     private int useIPv6Row;
     private int dnsTypeRow;
     private int customDoHRow;
-    private int saveToChatSubfolderRow;
-    private int savePathRow;
-    private int storageDividerRow;
+    private int saveToChatSubfolderRow = -1;
+    private int savePathRow = -1;
+    private int storageDividerRow = -1;
 
     private int notificationsHeaderRow;
     private int pushServiceTypeRow;
@@ -147,17 +147,10 @@ public class OpenExteraGeneralActivity extends BaseNekoSettingsActivity {
         filterZalgoRow = addRow("filterZalgo");
         generalDividerRow = addRow();
 
-        speedHeaderRow = addRow("speedHeader");
-        downloadSpeedRow = addRow("downloadSpeed");
-        uploadBoostRow = addRow("uploadBoost");
-        speedDividerRow = addRow();
-
         networkHeaderRow = addRow("networkHeader");
         useIPv6Row = addRow("IPv6");
         dnsTypeRow = addRow("dnsType", "DnsType");
         customDoHRow = NekoConfig.dnsType.Int() == NekoConfig.DNS_TYPE_CUSTOM_DOH ? addRow("customDoH", "CustomDoH") : -1;
-        saveToChatSubfolderRow = addRow("saveToChatSubfolder", "SaveToChatSubfolder");
-        savePathRow = addRow("savePath");
         storageDividerRow = addRow();
 
         notificationsHeaderRow = addRow("notificationsHeader");

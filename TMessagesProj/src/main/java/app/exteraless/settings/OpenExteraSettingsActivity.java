@@ -42,9 +42,9 @@ import org.telegram.ui.Components.RecyclerListView;
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
 
 /**
- * Root Telegator Preferences screen styled after entinyGram's InuSettingsActivity
- * (InuSettingsHeader + inline SettingsBadge pills + chevron category rows).
- * Leaves Telegram's original SettingsActivity untouched.
+ * Root Telegator Preferences screen styled 1:1 after entinyGram's InuSettingsActivity
+ * (InuSettingsHeader + inline SettingsBadge pills + full category hub).
+ * Telegram's original SettingsActivity is left completely untouched.
  */
 public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
@@ -61,10 +61,13 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     private int appearanceRow;
     private int chatsRow;
-    private int generalRow;
+    private int mediaAndCallsRow;
     private int aiRow;
     private int privacyRow;
+    private int restrictionsBypassRow;
+    private int generalRow;
     private int pluginsRow;
+    private int debugRow;
     private int otherRow;
     private int channelRow;
     private int sourceRow;
@@ -82,10 +85,13 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
         appearanceRow = addRow("appearance");
         chatsRow = addRow("chats");
-        generalRow = addRow("general");
+        mediaAndCallsRow = addRow("mediaAndCalls");
         aiRow = addRow("ai");
         privacyRow = addRow("privacy");
+        restrictionsBypassRow = addRow("restrictionsBypass");
+        generalRow = addRow("general");
         pluginsRow = addRow("plugins");
+        debugRow = addRow("debugLogs");
         otherRow = addRow("other");
         channelRow = addRow("channel");
         sourceRow = addRow("source");
@@ -158,14 +164,20 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             presentFragment(new OpenExteraAppearanceActivity());
         } else if (position == chatsRow) {
             presentFragment(new OpenExteraChatsActivity());
-        } else if (position == generalRow) {
-            presentFragment(new OpenExteraGeneralActivity());
+        } else if (position == mediaAndCallsRow) {
+            presentFragment(new OpenExteraMediaAndCallsActivity());
         } else if (position == aiRow) {
             presentFragment(new OpenExteraAiHubActivity());
         } else if (position == privacyRow) {
             presentFragment(new OpenExteraAyuMomentsActivity());
+        } else if (position == restrictionsBypassRow) {
+            presentFragment(new OpenExteraRestrictionsActivity());
+        } else if (position == generalRow) {
+            presentFragment(new OpenExteraGeneralActivity());
         } else if (position == pluginsRow) {
             presentFragment(new app.exteraless.plugins.ui.PluginsActivity());
+        } else if (position == debugRow) {
+            presentFragment(new OpenExteraDebugActivity());
         } else if (position == otherRow) {
             presentFragment(new OpenExteraOtherActivity());
         } else if (position == channelRow) {
@@ -204,8 +216,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     }
 
     /**
-     * Compact horizontal header matching entinyGram's InuSettingsHeader.kt:
-     * 56dp pill badge (13dp inner padding) + 18dp bold title + 13dp version subtitle.
+     * Compact horizontal header matching entinyGram's InuSettingsHeader.kt.
      */
     private static class EntinyStyleHeaderView extends LinearLayout {
         private final GradientDrawable iconBg = new GradientDrawable();
@@ -365,12 +376,16 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                         cell.setTextAndIcon(getString(R.string.OpenExteraAppearance), R.drawable.msg_theme, true);
                     } else if (position == chatsRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraChats), R.drawable.msg_discussion, true);
-                    } else if (position == generalRow) {
-                        cell.setTextAndIcon(getString(R.string.OpenExteraGeneral), R.drawable.msg_media, true);
+                    } else if (position == mediaAndCallsRow) {
+                        cell.setTextAndIcon("Media and Calls", R.drawable.msg_media, true);
                     } else if (position == aiRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraAiAndTranslate), R.drawable.ai_chat, true);
                     } else if (position == privacyRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraPrivacy), R.drawable.ayu_ghost, true);
+                    } else if (position == restrictionsBypassRow) {
+                        cell.setTextAndIcon("Restrictions bypass", R.drawable.msg_permissions, true);
+                    } else if (position == generalRow) {
+                        cell.setTextAndIcon("System & Network", R.drawable.msg_speed, true);
                     } else if (position == pluginsRow) {
                         CharSequence label = withInlineBadge(
                                 getString(R.string.OpenExteraPlugins),
@@ -379,6 +394,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                                 Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader)
                         );
                         cell.setTextAndIcon(label, R.drawable.msg_plugins, true);
+                    } else if (position == debugRow) {
+                        cell.setTextAndIcon("Logs & Debug", R.drawable.msg_log, true);
                     } else if (position == otherRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraOther), R.drawable.msg_fave, true);
                     } else if (position == channelRow) {

@@ -74,8 +74,8 @@ public class OpenExteraOtherActivity extends BaseNekoSettingsActivity {
     private int feedDividerRow;
 
     private int experimentalHeaderRow;
-    private int localPremiumRow;
-    private int noBlurMediaRow;
+    private int localPremiumRow = -1;
+    private int noBlurMediaRow = -1;
     private int crashReportsRow;
     private int contentCaptureRow;
     private int experimentalInfoRow;
@@ -107,8 +107,6 @@ public class OpenExteraOtherActivity extends BaseNekoSettingsActivity {
         feedDividerRow = addRow();
 
         experimentalHeaderRow = addRow("experimentalHeader");
-        localPremiumRow = addRow("localPremium");
-        noBlurMediaRow = addRow("noBlurMedia");
         crashReportsRow = addRow("crashReports");
         contentCaptureRow = addRow("contentCapture");
         experimentalInfoRow = addRow();

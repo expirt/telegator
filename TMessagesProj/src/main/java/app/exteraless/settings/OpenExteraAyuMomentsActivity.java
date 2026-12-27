@@ -139,7 +139,7 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
     private int deletedIconRow;
     private int deletedMarkRow;
     private int deletedMarkColorRow;
-    private int forwardProtectedRow;
+    private int forwardProtectedRow = -1;
     private int exportDbRow;
     private int importDbRow;
     private int disableAllRow;
@@ -248,7 +248,6 @@ public class OpenExteraAyuMomentsActivity extends BaseNekoSettingsActivity {
 
         filtersHeaderRow = addRow("ayuFiltersHeader");
         regexRow = addRow(NaConfig.INSTANCE.getRegexFiltersEnabled().getKey());
-        forwardProtectedRow = addRow(NaConfig.INSTANCE.getForwardProtectedAsCopy().getKey());
         filtersDividerRow = addRow();
 
         protectionHeaderRow = addRow("ayuProtectionHeader");

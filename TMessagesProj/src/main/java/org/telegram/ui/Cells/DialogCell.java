@@ -613,6 +613,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
     private Paint fadePaint;
     private Paint fadePaintBack;
     private boolean drawNameLock;
+    private boolean drawGhostIndicator;
+    private int ghostIndicatorLeft;
+    private Drawable ghostIndicatorDrawable;
+    private int lastGhostIndicatorColor;
     private int nameMuteLeft;
     private int nameMutedIconLeft;
     private int nameLockLeft;
@@ -2453,6 +2457,20 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
         }
         if (drawNameLock) {
             nameWidth -= dp(LocaleController.isRTL ? 8 : 4) + Theme.dialogs_lockDrawable.getIntrinsicWidth();
+        }
+        drawGhostIndicator = currentDialogFolderId == 0 && !isTopic && currentDialogId != 0
+                && tw.nekomimi.nekogram.NekoConfig.isGhostModeActive()
+                && (!com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeReadExclusion(currentDialogId)
+                || !com.radolyn.ayugram.utils.AyuGhostPreferences.getGhostModeTypingExclusion(currentDialogId));
+        if (drawGhostIndicator) {
+            int gw = dp(18);
+            nameWidth -= gw;
+            if (!LocaleController.isRTL) {
+                ghostIndicatorLeft = nameLeft;
+                nameLeft += gw;
+            } else {
+                ghostIndicatorLeft = nameLeft + nameWidth + dp(4);
+            }
         }
         if (drawClock) {
             int w = Theme.dialogs_clockDrawable.getIntrinsicWidth() + dp(5);
@@ -4385,6 +4403,26 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
             int nameTop = dp(useForceThreeLines || SharedConfig.useThreeLinesLayout ? 10 : 14);
             if ((!(useForceThreeLines || SharedConfig.useThreeLinesLayout) || isForumCell()) && hasTags()) {
                 nameTop -= dp(isForumCell() ? 8 : 9);
+            }
+            if (drawGhostIndicator) {
+                if (ghostIndicatorDrawable == null) {
+                    Drawable base = getContext().getResources().getDrawable(R.drawable.ayu_ghost);
+                    if (base != null) {
+                        ghostIndicatorDrawable = base.mutate();
+                    }
+                }
+                if (ghostIndicatorDrawable != null) {
+                    int ghostColor = Theme.getColor(Theme.key_chats_name, resourcesProvider);
+                    if (lastGhostIndicatorColor != ghostColor) {
+                        lastGhostIndicatorColor = ghostColor;
+                        ghostIndicatorDrawable.setColorFilter(new PorterDuffColorFilter(ghostColor, PorterDuff.Mode.SRC_IN));
+                    }
+                    int gSize = dp(14);
+                    int gTop = nameTop + dp(2.5f);
+                    ghostIndicatorDrawable.setAlpha(145);
+                    ghostIndicatorDrawable.setBounds(ghostIndicatorLeft, gTop, ghostIndicatorLeft + gSize, gTop + gSize);
+                    ghostIndicatorDrawable.draw(canvas);
+                }
             }
             if (nameLayout != null) {
                 if (nameLayoutEllipsizeByGradient && !nameLayoutFits) {

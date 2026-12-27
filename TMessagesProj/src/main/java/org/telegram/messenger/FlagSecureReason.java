@@ -83,7 +83,14 @@ public class FlagSecureReason {
     }
 
     public static boolean isSecuredNow(Window window) {
+        if (app.exteraless.settings.TelegatorFeaturesConfig.isEnabled(app.exteraless.settings.TelegatorFeaturesConfig.DISABLE_FLAG_SECURE)) {
+            return false;
+        }
         return currentSecureReasons != null && currentSecureReasons.get(window) != null;
+    }
+
+    public static void tg_update(Window window) {
+        updateWindowSecure(window);
     }
 
     public interface FlagSecureCondition {

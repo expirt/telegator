@@ -90,6 +90,12 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
     public static final int SCREEN_MEDIA = 2;
     public static final int SCREEN_HIDING = 3;
     public static final int SCREEN_STICKERS = 4;
+    public static final int SCREEN_DESIGN = 5;
+    public static final int SCREEN_INPUT = 6;
+    public static final int SCREEN_GESTURES = 7;
+    public static final int SCREEN_FORWARDING = 8;
+    public static final int SCREEN_LINKS_SEARCH = 9;
+    public static final int SCREEN_CONFIRMATIONS = 10;
 
     private final int screen;
 
@@ -145,7 +151,13 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
 
     // Links
     private int linksHeaderRow = -1;
+    private int designSectionRow = -1;
+    private int inputSectionRow = -1;
+    private int gesturesSectionRow = -1;
+    private int forwardingSectionRow = -1;
     private int stickersSectionRow = -1;
+    private int linksSearchSectionRow = -1;
+    private int confirmationsSectionRow = -1;
     private int menusRow = -1;
     private int mediaRow = -1;
     private int hidingRow = -1;
@@ -431,11 +443,17 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
                         new CollapsibleGroup(() -> hideAiExpanded, expanded -> hideAiExpanded = expanded),
                         new CollapsibleGroup(() -> premiumElementsExpanded, expanded -> premiumElementsExpanded = expanded),
                         new CollapsibleGroup(() -> hideSettingsExpanded, expanded -> hideSettingsExpanded = expanded));
-            default:
+            case SCREEN_GESTURES:
                 return Arrays.asList(
-                        new CollapsibleGroup(() -> quickTransitionExpanded, expanded -> quickTransitionExpanded = expanded),
-                        new CollapsibleGroup(() -> askWhenExpanded, expanded -> askWhenExpanded = expanded),
+                        new CollapsibleGroup(() -> quickTransitionExpanded, expanded -> quickTransitionExpanded = expanded));
+            case SCREEN_CONFIRMATIONS:
+                return Arrays.asList(
+                        new CollapsibleGroup(() -> askWhenExpanded, expanded -> askWhenExpanded = expanded));
+            case SCREEN_LINKS_SEARCH:
+                return Arrays.asList(
                         new CollapsibleGroup(() -> stripTrackingExpanded, expanded -> stripTrackingExpanded = expanded));
+            default:
+                return Arrays.asList();
         }
     }
 
@@ -454,6 +472,24 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
                 break;
             case SCREEN_STICKERS:
                 updateStickerRows();
+                break;
+            case SCREEN_DESIGN:
+                updateDesignRows();
+                break;
+            case SCREEN_INPUT:
+                updateInputRows();
+                break;
+            case SCREEN_GESTURES:
+                updateGesturesRows();
+                break;
+            case SCREEN_FORWARDING:
+                updateForwardingRows();
+                break;
+            case SCREEN_LINKS_SEARCH:
+                updateLinksSearchRows();
+                break;
+            case SCREEN_CONFIRMATIONS:
+                updateConfirmationsRows();
                 break;
             default:
                 updateChatRows();
@@ -480,24 +516,53 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
 
         stickersHeaderRow = addRow("stickersHeader");
         lockedEmojiAsStickerRow = addRow(NaConfig.INSTANCE.getSendLockedCustomEmojiAsSticker().getKey());
-        unlimitedGroupRow = addRow("unlimited", "unlimitedRecentStickers");
-        if (unlimitedExpanded) {
-            unlimitedStickersRow = addRow("unlimitedStickers");
-            unlimitedGifsRow = addRow("unlimitedGifs");
-        } else {
-            unlimitedStickersRow = unlimitedGifsRow = -1;
-        }
+        unlimitedGroupRow = unlimitedStickersRow = unlimitedGifsRow = -1;
         stickersDividerRow = addRow();
     }
 
     private void updateChatRows() {
-        linksHeaderRow = addRow("linksHeader");
+        designSectionRow = addRow("messageDesign");
+        inputSectionRow = addRow("messageInput");
+        gesturesSectionRow = addRow("chatGestures");
+        forwardingSectionRow = addRow("chatForwarding");
         stickersSectionRow = addRow("stickersAndEmoji");
+        linksSearchSectionRow = addRow("chatLinksSearch");
+        confirmationsSectionRow = addRow("chatConfirmations");
         menusRow = addRow("menus");
-        mediaRow = addRow("media");
+        mediaRow = -1;
         hidingRow = addRow("OEAppearanceHiding", "hiding");
         linksDividerRow = addRow();
+    }
 
+    private void updateDesignRows() {
+        messagesHeaderRow = addRow("messagesHeader");
+        removeMessageTailRow = addRow("removeMessageTail");
+        unreadCapsuleRow = addRow("unreadCapsule");
+        replaceEditedRow = addRow("replaceEdited");
+        showOnlineStatusRow = addRow("showOnlineStatus");
+        showResultsBeforeVotingRow = addRow("showResultsBeforeVoting");
+        dateOfForwardedMsgRow = addRow("dateOfForwardedMsg", "DateOfForwardedMsg");
+        showTimeHintRow = addRow("showTimeHint", "ShowTimeHint");
+        messagesDividerRow = addRow();
+
+        channelPostsHeaderRow = addRow("channelPostsHeader");
+        wideChannelPostsPreviewRow = addRow("wideChannelPostsPreview");
+        wideChannelPostsRow = addRow("wideChannelPosts");
+        wideFeedPostsRow = addRow("wideFeedPosts");
+        channelPostsDividerRow = addRow();
+    }
+
+    private void updateInputRows() {
+        inputHeaderRow = addRow("inputHeader");
+        addCommaRow = addRow("addCommaAfterMention");
+        inlineMathSettingsRow = addRow("OEInlineTitle", "inlineMathResult", "inlineMathSettings");
+        tapToSwitchRecordRow = addRow("tapToSwitchRecord", "UseChatAttachEnterMenu");
+        keepAttachButtonRow = addRow("keepAttachButton");
+        hideKeyboardOnScrollRow = addRow("hideKeyboardOnScroll");
+        inputDividerRow = addRow();
+    }
+
+    private void updateGesturesRows() {
         doubleTapHeaderRow = addRow("doubleTapHeader");
         doubleTapRow = addRow("doubleTapPreview");
         doubleTapIncomingRow = addRow("doubleTapIncoming");
@@ -519,48 +584,27 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
             quickTransitionChannelsRow = quickTransitionTopicsRow = -1;
         }
         deleteChatForBothSidesRow = addRow("deleteChatForBothSides", "DeleteChatForBothSides");
-        hideKeyboardOnScrollRow = addRow("hideKeyboardOnScroll");
         chatsDividerRow = addRow();
+    }
 
-        inputHeaderRow = addRow("inputHeader");
-        addCommaRow = addRow("addCommaAfterMention");
-        inlineMathSettingsRow = addRow("OEInlineTitle", "inlineMathResult", "inlineMathSettings");
-        tapToSwitchRecordRow = addRow("tapToSwitchRecord", "UseChatAttachEnterMenu");
-        keepAttachButtonRow = addRow("keepAttachButton");
-        inputDividerRow = addRow();
+    private void updateForwardingRows() {
+        messagesHeaderRow = addRow("messagesHeader");
+        rememberAllRepliesRow = addRow("rememberAllBackMessages", "rememberAllBackMessages");
+        dontScrollOnSendRow = addRow("dontScrollOnSend", "DontScrollOnSend");
+        messagesDividerRow = addRow();
+    }
 
+    private void updateLinksSearchRows() {
         searchHeaderRow = addRow("searchHeader");
         disableGlobalSearchRow = addRow("disableGlobalSearch");
         searchHashtagChatRow = addRow("searchHashtagChat", "SearchHashtagDefaultPageChat");
         searchHashtagChannelRow = addRow("searchHashtagChannel", "SearchHashtagDefaultPageChannel");
         searchDividerRow = addRow();
 
-        messagesHeaderRow = addRow("messagesHeader");
-        removeMessageTailRow = addRow("removeMessageTail");
-        unreadCapsuleRow = addRow("unreadCapsule");
-        replaceEditedRow = addRow("replaceEdited");
-        showOnlineStatusRow = addRow("showOnlineStatus");
-        showResultsBeforeVotingRow = addRow("showResultsBeforeVoting");
-        dateOfForwardedMsgRow = addRow("dateOfForwardedMsg", "DateOfForwardedMsg");
-        showTimeHintRow = addRow("showTimeHint", "ShowTimeHint");
-        rememberAllRepliesRow = addRow("rememberAllBackMessages", "rememberAllBackMessages");
-        dontScrollOnSendRow = addRow("dontScrollOnSend", "DontScrollOnSend");
-        messagesDividerRow = addRow();
-
         linkConfirmationsHeaderRow = addRow("linkConfirmationsHeader");
         fixLinkPreviewRow = addRow("fixLinkPreview", "FixLinkPreview");
         disableLinkPreviewRow = addRow("disableLinkPreviewByDefault", "DisableLinkPreviewByDefault");
         openLinkConfirmationRow = addRow("openLinkConfirmation", "SkipOpenLinkConfirm", "ConfirmAllLinks");
-        askWhenGroupRow = addRow("askWhen");
-        if (askWhenExpanded) {
-            confirmAVMessageRow = NekoConfig.useChatAttachMediaMenu.Bool()
-                    ? -1 : addRow("askWhenVoiceVideo", "confirmAVMessage", "ConfirmAVMessage");
-            askBeforeCallRow = addRow("askWhenCalling", "askBeforeCalling", "AskBeforeCalling");
-            repeatConfirmRow = addRow("askWhenRepeating", "repeatConfirm");
-            disableClickCommandToSendRow = addRow("askWhenBotCommands", "DisableClickCommandToSend");
-        } else {
-            confirmAVMessageRow = askBeforeCallRow = repeatConfirmRow = disableClickCommandToSendRow = -1;
-        }
         stripTrackingGroupRow = addRow("stripTracking");
         if (stripTrackingExpanded) {
             stripTrackingOpenRow = addRow("stripTrackingOnOpen");
@@ -570,12 +614,18 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
         }
         trackingFilterRow = addRow("trackingFilter");
         linkConfirmationsDividerRow = addRow();
+    }
 
-        channelPostsHeaderRow = addRow("channelPostsHeader");
-        wideChannelPostsPreviewRow = addRow("wideChannelPostsPreview");
-        wideChannelPostsRow = addRow("wideChannelPosts");
-        wideFeedPostsRow = addRow("wideFeedPosts");
-        channelPostsDividerRow = addRow();
+    private void updateConfirmationsRows() {
+        linkConfirmationsHeaderRow = addRow("linkConfirmationsHeader");
+        askWhenExpanded = true;
+        askWhenGroupRow = addRow("askWhen");
+        confirmAVMessageRow = NekoConfig.useChatAttachMediaMenu.Bool()
+                ? -1 : addRow("askWhenVoiceVideo", "confirmAVMessage", "ConfirmAVMessage");
+        askBeforeCallRow = addRow("askWhenCalling", "askBeforeCalling", "AskBeforeCalling");
+        repeatConfirmRow = addRow("askWhenRepeating", "repeatConfirm");
+        disableClickCommandToSendRow = addRow("askWhenBotCommands", "DisableClickCommandToSend");
+        linkConfirmationsDividerRow = addRow();
     }
 
     private void updateMenuRows() {
@@ -847,6 +897,18 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
                 return getString(R.string.OEAppearanceHiding);
             case SCREEN_STICKERS:
                 return getString(R.string.OEChatsStickersAndEmoji);
+            case SCREEN_DESIGN:
+                return "Message Design";
+            case SCREEN_INPUT:
+                return "Message Input";
+            case SCREEN_GESTURES:
+                return "Chat Gestures";
+            case SCREEN_FORWARDING:
+                return "Forwarding & Replies";
+            case SCREEN_LINKS_SEARCH:
+                return "Links & Search";
+            case SCREEN_CONFIRMATIONS:
+                return "Confirmations";
             default:
                 return getString(R.string.OpenExteraChats);
         }
@@ -863,6 +925,18 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
                 return 29300;
             case SCREEN_STICKERS:
                 return 29400;
+            case SCREEN_DESIGN:
+                return 29500;
+            case SCREEN_INPUT:
+                return 29600;
+            case SCREEN_GESTURES:
+                return 29700;
+            case SCREEN_FORWARDING:
+                return 29800;
+            case SCREEN_LINKS_SEARCH:
+                return 29900;
+            case SCREEN_CONFIRMATIONS:
+                return 29950;
             default:
                 return 22000;
         }
@@ -1893,6 +1967,24 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
             return;
         } else if (position == inlineMathSettingsRow) {
             presentFragment(new InlineResultsActivity());
+            return;
+        } else if (position == designSectionRow) {
+            presentFragment(new OpenExteraChatsActivity(SCREEN_DESIGN));
+            return;
+        } else if (position == inputSectionRow) {
+            presentFragment(new OpenExteraChatsActivity(SCREEN_INPUT));
+            return;
+        } else if (position == gesturesSectionRow) {
+            presentFragment(new OpenExteraChatsActivity(SCREEN_GESTURES));
+            return;
+        } else if (position == forwardingSectionRow) {
+            presentFragment(new OpenExteraChatsActivity(SCREEN_FORWARDING));
+            return;
+        } else if (position == linksSearchSectionRow) {
+            presentFragment(new OpenExteraChatsActivity(SCREEN_LINKS_SEARCH));
+            return;
+        } else if (position == confirmationsSectionRow) {
+            presentFragment(new OpenExteraChatsActivity(SCREEN_CONFIRMATIONS));
             return;
         } else if (position == stickersSectionRow) {
             presentFragment(new OpenExteraChatsActivity(SCREEN_STICKERS));
@@ -2992,8 +3084,20 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
         }
 
         private void bindText(TextCell cell, int position) {
-            if (position == stickersSectionRow) {
-                cell.setTextAndIcon(getString(R.string.OEChatsStickersAndEmoji), R.drawable.msg_sticker, true);
+            if (position == designSectionRow) {
+                cell.setTextAndIcon("Message Design", R.drawable.msg_theme, true);
+            } else if (position == inputSectionRow) {
+                cell.setTextAndIcon("Message Input", R.drawable.msg_edit, true);
+            } else if (position == gesturesSectionRow) {
+                cell.setTextAndIcon("Chat Gestures", R.drawable.msg_discussion, true);
+            } else if (position == forwardingSectionRow) {
+                cell.setTextAndIcon("Forwarding & Replies", R.drawable.msg_forward, true);
+            } else if (position == stickersSectionRow) {
+                cell.setTextAndIcon("Reactions & Stickers", R.drawable.msg_sticker, true);
+            } else if (position == linksSearchSectionRow) {
+                cell.setTextAndIcon("Links & Search", R.drawable.msg_link, true);
+            } else if (position == confirmationsSectionRow) {
+                cell.setTextAndIcon("Confirmations", R.drawable.msg_permissions, true);
             } else if (position == menusRow) {
                 cell.setTextAndIcon(getString(R.string.OEChatsMenus), R.drawable.msg_list, true);
             } else if (position == mediaRow) {
@@ -3003,6 +3107,15 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
             }
             cell.setImageLeft(21);
             cell.setOffsetFromImage(71);
+            android.widget.ImageView chevron = cell.getValueImageView();
+            if (chevron != null) {
+                chevron.setImageResource(R.drawable.msg_arrowright);
+                chevron.setScaleX(LocaleController.isRTL ? -1f : 1f);
+                chevron.setColorFilter(new android.graphics.PorterDuffColorFilter(
+                        Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon),
+                        android.graphics.PorterDuff.Mode.MULTIPLY));
+                chevron.setVisibility(View.VISIBLE);
+            }
         }
 
         private void bindSettings(TextSettingsCell cell, int position) {
@@ -3102,7 +3215,11 @@ public class OpenExteraChatsActivity extends BaseNekoSettingsActivity {
             if (isHeader(position)) return TYPE_HEADER;
             if (isInfoDivider(position)) return TYPE_INFO_PRIVACY;
             if (isDivider(position)) return TYPE_SHADOW;
-            if (position == stickersSectionRow || position == menusRow || position == mediaRow || position == hidingRow) {
+            if (position == designSectionRow || position == inputSectionRow
+                    || position == gesturesSectionRow || position == forwardingSectionRow
+                    || position == stickersSectionRow || position == linksSearchSectionRow
+                    || position == confirmationsSectionRow || position == menusRow
+                    || position == mediaRow || position == hidingRow) {
                 return TYPE_TEXT;
             }
             if (isGroupHeader(position)) return TYPE_EXPANDABLE_SWITCH;

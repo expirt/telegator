@@ -142,7 +142,7 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
     private int senderMiniAvatarsRow;
     private int titleTextRow;
     private int sortByUnreadRow;
-    private int unlimitedPinnedRow;
+    private int unlimitedPinnedRow = -1;
     private int hideArchiveRow;
     private int archiveOnPullRow;
     private int disableUnarchiveSwipeRow;
@@ -210,7 +210,6 @@ public class OpenExteraAppearanceActivity extends BaseNekoSettingsActivity {
         senderMiniAvatarsRow = addRow("senderMiniAvatars");
         pinInSelectionRow = addRow("pinInSelection");
         sortByUnreadRow = addRow("sortByUnread", "SortByUnread");
-        unlimitedPinnedRow = addRow("unlimitedPinnedDialogs", "UnlimitedPinnedDialogs");
         hideArchiveRow = addRow("OEGeneralHideArchive", "hideArchive");
         if (NaConfig.INSTANCE.getHideArchive().Bool()) {
             archiveOnPullRow = -1;

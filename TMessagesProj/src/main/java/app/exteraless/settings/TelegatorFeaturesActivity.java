@@ -60,15 +60,6 @@ public class TelegatorFeaturesActivity extends BaseFragment {
     private void buildEntries() {
         entries.clear();
 
-        entries.add(new Entry(TYPE_HEADER, "Media & Downloads", null, null));
-        entries.add(new Entry(TYPE_CHECK, "Keep Background Downloads",
-                "Continue downloading files after leaving a chat", TelegatorFeaturesConfig.KEEP_BACKGROUND_DOWNLOADS));
-        entries.add(new Entry(TYPE_CHECK, "Rename Files Before Sending",
-                "Edit file name before uploading a document", TelegatorFeaturesConfig.RENAME_FILE_BEFORE_SEND));
-        entries.add(new Entry(TYPE_CHECK, "Always Show Download Manager",
-                "Keep download manager shortcut accessible", TelegatorFeaturesConfig.ALWAYS_SHOW_DOWNLOAD_MANAGER));
-        entries.add(new Entry(TYPE_SHADOW, null, null, null));
-
         entries.add(new Entry(TYPE_HEADER, "Chats & Messages", null, null));
         entries.add(new Entry(TYPE_CHECK, "Online Dot in Chat Header",
                 "Show a green dot on the avatar when the contact is online", TelegatorFeaturesConfig.ONLINE_DOT_IN_CHAT));

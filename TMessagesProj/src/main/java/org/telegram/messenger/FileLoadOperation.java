@@ -218,6 +218,7 @@ public class FileLoadOperation {
     protected TLRPC.InputFileLocation location;
     private TLRPC.InputWebFileLocation webLocation;
     private WebFile webFile;
+    private final boolean tg_strictDownloads = app.exteraless.settings.TelegatorFeaturesConfig.isEnabled(app.exteraless.settings.TelegatorFeaturesConfig.STRICT_DOWNLOADS);
     private volatile int state = stateIdle;
     private volatile boolean paused;
     private long downloadedBytes;
@@ -1651,6 +1652,11 @@ public class FileLoadOperation {
         if (state != stateDownloading && state != stateCancelling) {
             return;
         }
+        if (tg_strictDownloads && finishCode == FINISH_CODE_DEFAULT && !isPreloadVideoOperation && !preload && totalBytesCount > 0 &&
+                (downloadedBytes < totalBytesCount || (notLoadedBytesRanges != null && !notLoadedBytesRanges.isEmpty()))) {
+            onFail(false, state == stateCancelling ? 1 : 0);
+            return;
+        }
         state = stateFinished;
         notifyStreamListeners();
         cleanup();
@@ -2055,7 +2061,15 @@ public class FileLoadOperation {
                         }
                     }
                     FileChannel channel = fileOutputStream.getChannel();
-                    channel.write(bytes.buffer);
+                    if (tg_strictDownloads) {
+                        while (bytes.buffer.hasRemaining()) {
+                            if (channel.write(bytes.buffer) == 0) {
+                                throw new java.io.IOException("Incomplete media write");
+                            }
+                        }
+                    } else {
+                        channel.write(bytes.buffer);
+                    }
                     channel.force(false);
                     addPart(notLoadedBytesRanges, requestInfo.offset, requestInfo.offset + currentBytesSize, true);
                     if (BuildVars.LOGS_ENABLED && FULL_LOGS) {
@@ -2591,6 +2605,12 @@ public class FileLoadOperation {
             final int requestToken = requestInfo.requestToken = ConnectionsManager.getInstance(currentAccount).sendRequestSync(request, (response, error) -> {
                 if (requestInfo.cancelled) {
                     FileLog.e("received chunk but definitely cancelled offset=" + requestInfo.offset + " size=" + requestInfo.chunkSize + " token=" + requestInfo.requestToken);
+                    return;
+                }
+                if (tg_strictDownloads && (state == stateCancelling || state == stateCanceled)) {
+                    if (requestInfo.whenCancelled != null) {
+                        requestInfo.whenCancelled.run();
+                    }
                     return;
                 }
                 if (requestInfo.cancelling) {
