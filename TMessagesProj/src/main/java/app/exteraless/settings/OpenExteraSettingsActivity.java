@@ -3,24 +3,48 @@ package app.exteraless.settings;
 import static org.telegram.messenger.LocaleController.getString;
 
 import android.content.Context;
+import android.content.pm.PackageInfo;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffColorFilter;
+import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
+import android.text.SpannableString;
+import android.text.SpannableStringBuilder;
+import android.text.Spanned;
+import android.text.TextPaint;
+import android.text.TextUtils;
+import android.text.style.ReplacementSpan;
+import android.util.TypedValue;
+import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.AndroidUtilities;
+import org.telegram.messenger.ApplicationLoader;
+import org.telegram.messenger.BuildVars;
+import org.telegram.messenger.LocaleController;
 import org.telegram.messenger.R;
+import org.telegram.ui.ActionBar.ActionBar;
+import org.telegram.ui.ActionBar.ActionBarMenu;
 import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextInfoPrivacyCell;
+import org.telegram.ui.Components.LayoutHelper;
 import org.telegram.ui.Components.RecyclerListView;
 
 import tw.nekomimi.nekogram.settings.BaseNekoSettingsActivity;
-import tw.nekomimi.nekogram.ui.cells.HeaderCell;
 
 /**
- * Корневой экран раздела exteraless: About-шапка + категории настроек и ссылки.
- * Открывается из главных настроек (SettingsActivity, id 102).
+ * Root Telegator Preferences screen styled after entinyGram's InuSettingsActivity
+ * (InuSettingsHeader + inline SettingsBadge pills + chevron category rows).
+ * Leaves Telegram's original SettingsActivity untouched.
  */
 public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
@@ -29,75 +53,58 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     private static final int TYPE_ABOUT = 100;
 
-    private int aboutRow;
+    private int headerRow;
+    private int headerShadowRow;
 
-    private int categoriesHeaderRow;
-    private int generalRow;
+    private int telegatorFeaturesRow;
+    private int featuredShadowRow;
+
     private int appearanceRow;
     private int chatsRow;
-    private int privacyRow;
+    private int generalRow;
     private int aiRow;
+    private int privacyRow;
     private int pluginsRow;
-    private int telegatorFeaturesRow;
     private int otherRow;
-    private int categoriesDividerRow;
-
-    private int linksHeaderRow;
     private int channelRow;
     private int sourceRow;
-    private int linksDividerRow;
+    private int footerShadowRow;
 
     @Override
     protected void updateRows() {
         super.updateRows();
 
-        aboutRow = addRow("about");
+        headerRow = addRow("about");
+        headerShadowRow = addRow();
 
-        categoriesHeaderRow = addRow("categoriesHeader");
-        generalRow = addRow("general");
+        telegatorFeaturesRow = addRow("telegatorFeatures");
+        featuredShadowRow = addRow();
+
         appearanceRow = addRow("appearance");
         chatsRow = addRow("chats");
-        privacyRow = addRow("privacy");
+        generalRow = addRow("general");
         aiRow = addRow("ai");
+        privacyRow = addRow("privacy");
         pluginsRow = addRow("plugins");
-        telegatorFeaturesRow = addRow("telegatorFeatures");
         otherRow = addRow("other");
-        categoriesDividerRow = addRow();
-
-        linksHeaderRow = addRow("linksHeader");
         channelRow = addRow("channel");
         sourceRow = addRow("source");
-        linksDividerRow = addRow();
+        footerShadowRow = addRow();
     }
 
-    /**
-     * У экстеры корневой экран устроен так: actionBar не занимает места и прозрачен,
-     * пока список не прокручен, поэтому логотип стоит выше (в 12.9.0 верх логотипа
-     * y=242 при низе actionBar 283). Заголовок проявляется вместе с фоном шапки.
-     */
     @Override
     public View createView(Context context) {
         View view = super.createView(context);
         getMessagesController().getContentSettings(null);
-        if (actionBar != null && fragmentView instanceof android.widget.FrameLayout) {
-            // 1:1 с MainPreferencesActivity.createView из 12.9.0.
-            actionBar.setBackground(null);
-            actionBar.setCastShadows(false);
-            actionBar.setAddToContainer(false);
-            if (actionBar.getTitleTextView() != null) {
-                actionBar.getTitleTextView().setAlpha(0f);
-            }
-            ((android.widget.FrameLayout) fragmentView).addView(actionBar,
-                    org.telegram.ui.Components.LayoutHelper.createFrame(
-                            org.telegram.ui.Components.LayoutHelper.MATCH_PARENT,
-                            org.telegram.ui.Components.LayoutHelper.WRAP_CONTENT,
-                            android.view.Gravity.TOP));
+        if (listView != null) {
+            listView.setOverScrollMode(View.OVER_SCROLL_NEVER);
+            listView.setVerticalScrollBarEnabled(false);
         }
         if (actionBar != null) {
-            final org.telegram.ui.ActionBar.ActionBarMenu menu = actionBar.createMenu();
+            final ActionBarMenu menu = actionBar.createMenu();
             menu.addItem(MENU_SEARCH, R.drawable.outline_header_search, getResourceProvider());
             menu.addItem(MENU_CLOUD, R.drawable.cloud_sync, getResourceProvider());
-            actionBar.setActionBarMenuOnItemClick(new org.telegram.ui.ActionBar.ActionBar.ActionBarMenuOnItemClick() {
+            actionBar.setActionBarMenuOnItemClick(new ActionBar.ActionBarMenuOnItemClick() {
                 @Override
                 public void onItemClick(int id) {
                     if (id == -1) {
@@ -111,36 +118,6 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
             });
         }
         return view;
-    }
-
-    /**
-     * Базовый класс в onInsets обнуляет верхний отступ списка. Нам он нужен: actionBar
-     * прозрачный и не занимает места, поэтому без отступа контент уезжает под строку
-     * состояния и логотип срезает.
-     */
-    /**
-     * У экстеры на корневом экране адаптивный фон НЕ включается вовсе:
-     * {@code BasePreferencesActivity.createView} вызывает {@code setAdaptiveBackground}
-     * только при {@code !hasHeaderCell()}, а у {@code MainPreferencesActivity}
-     * {@code hasHeaderCell()} возвращает true. Шапка остаётся прозрачной всегда,
-     * заголовок не проявляется даже при прокрутке.
-     */
-    @Override
-    protected void setupAdaptiveBackground() {
-    }
-
-    /** Блюр-подложка NagramX закрывает верх логотипа; у экстеры её нет. */
-    @Override
-    protected boolean needActionBarBlur() {
-        return false;
-    }
-
-    @Override
-    public void onInsets(int left, int top, int right, int bottom) {
-        if (listView != null) {
-            listView.setPadding(0, top, 0, bottom);
-            listView.setClipToPadding(false);
-        }
     }
 
     @Override
@@ -175,20 +152,20 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
     @Override
     protected void onItemClick(View view, int position, float x, float y) {
-        if (position == generalRow) {
-            presentFragment(new OpenExteraGeneralActivity());
+        if (position == telegatorFeaturesRow) {
+            presentFragment(new TelegatorFeaturesActivity());
         } else if (position == appearanceRow) {
             presentFragment(new OpenExteraAppearanceActivity());
         } else if (position == chatsRow) {
             presentFragment(new OpenExteraChatsActivity());
-        } else if (position == privacyRow) {
-            presentFragment(new OpenExteraAyuMomentsActivity());
+        } else if (position == generalRow) {
+            presentFragment(new OpenExteraGeneralActivity());
         } else if (position == aiRow) {
             presentFragment(new OpenExteraAiHubActivity());
+        } else if (position == privacyRow) {
+            presentFragment(new OpenExteraAyuMomentsActivity());
         } else if (position == pluginsRow) {
             presentFragment(new app.exteraless.plugins.ui.PluginsActivity());
-        } else if (position == telegatorFeaturesRow) {
-            presentFragment(new TelegatorFeaturesActivity());
         } else if (position == otherRow) {
             presentFragment(new OpenExteraOtherActivity());
         } else if (position == channelRow) {
@@ -196,6 +173,152 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         } else if (position == sourceRow) {
             org.telegram.messenger.browser.Browser.openUrl(getParentActivity(),
                     "https://github.com/expirt/telegator");
+        }
+    }
+
+    private static CharSequence withInlineBadge(CharSequence text, String badgeLabel, boolean beforeTitle, int tintColor) {
+        SpannableStringBuilder sb = new SpannableStringBuilder();
+        SpannableString pill = new SpannableString(" ");
+        pill.setSpan(new PillSpan(badgeLabel, tintColor), 0, 1, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+        if (beforeTitle) {
+            sb.append(pill).append("  ").append(text);
+        } else {
+            sb.append(text).append(" ").append(pill);
+        }
+        return sb;
+    }
+
+    private static void applyChevron(TextCell cell) {
+        cell.setImageLeft(21);
+        cell.setOffsetFromImage(71);
+        if (cell.valueImageView != null) {
+            cell.valueImageView.setImageResource(R.drawable.msg_arrowright);
+            cell.valueImageView.setScaleX(LocaleController.isRTL ? -1f : 1f);
+            cell.valueImageView.setColorFilter(new PorterDuffColorFilter(
+                    Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon),
+                    PorterDuff.Mode.MULTIPLY
+            ));
+            cell.valueImageView.setVisibility(View.VISIBLE);
+        }
+    }
+
+    /**
+     * Compact horizontal header matching entinyGram's InuSettingsHeader.kt:
+     * 56dp pill badge (13dp inner padding) + 18dp bold title + 13dp version subtitle.
+     */
+    private static class EntinyStyleHeaderView extends LinearLayout {
+        private final GradientDrawable iconBg = new GradientDrawable();
+        private final ImageView icon;
+        private final TextView title;
+        private final TextView subtitle;
+
+        EntinyStyleHeaderView(Context context) {
+            super(context);
+            setOrientation(HORIZONTAL);
+            setGravity(Gravity.CENTER);
+            setPaddingRelative(
+                    AndroidUtilities.dp(16f),
+                    AndroidUtilities.dp(10f),
+                    AndroidUtilities.dp(42f),
+                    AndroidUtilities.dp(12f)
+            );
+
+            iconBg.setShape(GradientDrawable.RECTANGLE);
+            iconBg.setCornerRadius(AndroidUtilities.dp(28f));
+
+            icon = new ImageView(context);
+            icon.setImageResource(R.drawable.msg_settings_old);
+            icon.setBackground(iconBg);
+            int iconPad = AndroidUtilities.dp(13f);
+            icon.setPadding(iconPad, iconPad, iconPad, iconPad);
+            addView(icon, LayoutHelper.createLinear(56, 56));
+
+            LinearLayout texts = new LinearLayout(context);
+            texts.setOrientation(VERTICAL);
+            texts.setGravity(Gravity.CENTER_VERTICAL);
+
+            title = new TextView(context);
+            title.setText(BuildVars.isBetaApp() ? "Telegator Beta" : "Telegator");
+            title.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18f);
+            title.setTypeface(AndroidUtilities.bold());
+            title.setSingleLine(true);
+            title.setEllipsize(TextUtils.TruncateAt.END);
+            texts.addView(title, new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT));
+
+            subtitle = new TextView(context);
+            subtitle.setText(resolveVersionLabel(context));
+            subtitle.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 13f);
+            subtitle.setSingleLine(true);
+            subtitle.setEllipsize(TextUtils.TruncateAt.END);
+            LayoutParams subLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+            subLp.topMargin = AndroidUtilities.dp(2f);
+            texts.addView(subtitle, subLp);
+
+            LayoutParams textsLp = new LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT);
+            textsLp.setMarginStart(AndroidUtilities.dp(14f));
+            textsLp.gravity = Gravity.CENTER_VERTICAL;
+            addView(texts, textsLp);
+
+            updateColors();
+        }
+
+        private static String resolveVersionLabel(Context context) {
+            try {
+                PackageInfo info = context.getPackageManager()
+                        .getPackageInfo(ApplicationLoader.applicationContext.getPackageName(), 0);
+                long code = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P
+                        ? info.getLongVersionCode()
+                        : info.versionCode;
+                return info.versionName + " (" + code + ")";
+            } catch (Throwable ignored) {
+                return BuildVars.BUILD_VERSION_STRING;
+            }
+        }
+
+        void updateColors() {
+            int accent = Theme.getColor(Theme.key_windowBackgroundWhiteBlueIcon);
+            iconBg.setColor(Theme.multAlpha(accent, 0.18f));
+            icon.setColorFilter(accent, PorterDuff.Mode.SRC_IN);
+            title.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            subtitle.setTextColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+        }
+    }
+
+    /**
+     * Inline tinted pill span matching entinyGram's SettingsBadge.PillSpan.
+     */
+    private static class PillSpan extends ReplacementSpan {
+        private final String label;
+        private final TextPaint textPaint = new TextPaint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint bgPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float padX = AndroidUtilities.dp(6f);
+        private final float padY = AndroidUtilities.dp(2.5f);
+
+        PillSpan(String label, int tint) {
+            this.label = label;
+            textPaint.setTypeface(AndroidUtilities.bold());
+            textPaint.setTextSize(AndroidUtilities.dp(11f));
+            textPaint.setColor(tint);
+            bgPaint.setColor(tint);
+            bgPaint.setAlpha(40);
+        }
+
+        @Override
+        public int getSize(Paint paint, CharSequence text, int start, int end, Paint.FontMetricsInt fm) {
+            return (int) (textPaint.measureText(label) + padX * 2f) + AndroidUtilities.dp(2f);
+        }
+
+        @Override
+        public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, Paint paint) {
+            float w = textPaint.measureText(label);
+            Paint.FontMetrics fm = textPaint.fontMetrics;
+            float cy = y + (paint.ascent() + paint.descent()) / 2f;
+            float half = (fm.descent - fm.ascent) / 2f + padY;
+            float left = x + AndroidUtilities.dp(1f);
+            float r = AndroidUtilities.dp(5f);
+            AndroidUtilities.rectTmp.set(left, cy - half, left + w + padX * 2f, cy + half);
+            canvas.drawRoundRect(AndroidUtilities.rectTmp, r, r, bgPaint);
+            canvas.drawText(label, left + padX, cy - (fm.ascent + fm.descent) / 2f, textPaint);
         }
     }
 
@@ -208,9 +331,8 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(ViewGroup parent, int viewType) {
             if (viewType == TYPE_ABOUT) {
-                AboutHeaderCell view = new AboutHeaderCell(mContext);
-                view.setOnLogoClickListener(v -> showDialog(new app.exteraless.updater.UpdaterSheet(OpenExteraSettingsActivity.this)));
-                // У экстеры шапка лежит на фоне окна, а не в карточке-секции.
+                EntinyStyleHeaderView view = new EntinyStyleHeaderView(mContext);
+                view.setOnClickListener(v -> showDialog(new app.exteraless.updater.UpdaterSheet(OpenExteraSettingsActivity.this)));
                 view.setTag(RecyclerListView.TAG_NOT_SECTION);
                 view.setLayoutParams(new RecyclerView.LayoutParams(
                         RecyclerView.LayoutParams.MATCH_PARENT, RecyclerView.LayoutParams.WRAP_CONTENT));
@@ -222,33 +344,42 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         @Override
         public void onBindViewHolder(RecyclerView.ViewHolder holder, int position, boolean partial) {
             switch (holder.getItemViewType()) {
-                case TYPE_HEADER: {
-                    HeaderCell cell = (HeaderCell) holder.itemView;
-                    if (position == categoriesHeaderRow) {
-                        cell.setText(getString(R.string.OpenExteraCategories));
-                    } else if (position == linksHeaderRow) {
-                        cell.setText(getString(R.string.OpenExteraLinks));
+                case TYPE_ABOUT: {
+                    if (holder.itemView instanceof EntinyStyleHeaderView) {
+                        ((EntinyStyleHeaderView) holder.itemView).updateColors();
                     }
                     break;
                 }
                 case TYPE_TEXT: {
                     TextCell cell = (TextCell) holder.itemView;
-                    if (position == generalRow) {
-                        cell.setTextAndIcon(getString(R.string.OpenExteraGeneral), R.drawable.msg_media, true);
+                    if (position == telegatorFeaturesRow) {
+                        CharSequence label = withInlineBadge(
+                                "Telegator Features",
+                                "NEW",
+                                false,
+                                Theme.getColor(Theme.key_featuredStickers_addButton)
+                        );
+                        cell.setTextAndIcon(label, R.drawable.msg_settings, false);
                     } else if (position == appearanceRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraAppearance), R.drawable.msg_theme, true);
                     } else if (position == chatsRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraChats), R.drawable.msg_discussion, true);
-                    } else if (position == privacyRow) {
-                        cell.setTextAndIcon(getString(R.string.OpenExteraPrivacy), R.drawable.ayu_ghost, true);
+                    } else if (position == generalRow) {
+                        cell.setTextAndIcon(getString(R.string.OpenExteraGeneral), R.drawable.msg_media, true);
                     } else if (position == aiRow) {
                         cell.setTextAndIcon(getString(R.string.OpenExteraAiAndTranslate), R.drawable.ai_chat, true);
+                    } else if (position == privacyRow) {
+                        cell.setTextAndIcon(getString(R.string.OpenExteraPrivacy), R.drawable.ayu_ghost, true);
                     } else if (position == pluginsRow) {
-                        cell.setTextAndIcon(getString(R.string.OpenExteraPlugins), R.drawable.msg_plugins, true);
-                    } else if (position == telegatorFeaturesRow) {
-                        cell.setTextAndIcon("Telegator Features", R.drawable.msg_settings, true);
+                        CharSequence label = withInlineBadge(
+                                getString(R.string.OpenExteraPlugins),
+                                "BETA",
+                                true,
+                                Theme.getColor(Theme.key_windowBackgroundWhiteBlueHeader)
+                        );
+                        cell.setTextAndIcon(label, R.drawable.msg_plugins, true);
                     } else if (position == otherRow) {
-                        cell.setTextAndIcon(getString(R.string.OpenExteraOther), R.drawable.msg_fave, false);
+                        cell.setTextAndIcon(getString(R.string.OpenExteraOther), R.drawable.msg_fave, true);
                     } else if (position == channelRow) {
                         cell.setTextAndValueAndIcon(getString(R.string.ProfileChannel),
                                 "@exteraless", R.drawable.msg_channel, true);
@@ -256,14 +387,12 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
                         cell.setTextAndValueAndIcon(getString(R.string.OpenExteraSource),
                                 "GitHub", R.drawable.msg_language, false);
                     }
-                    // ВАЖНО: только после setTextAndIcon* — они сбрасывают imageLeft в 16dp.
-                    cell.setImageLeft(21);
-                    cell.setOffsetFromImage(71);
+                    applyChevron(cell);
                     break;
                 }
                 case TYPE_INFO_PRIVACY: {
                     TextInfoPrivacyCell cell = (TextInfoPrivacyCell) holder.itemView;
-                    if (position == linksDividerRow) {
+                    if (position == footerShadowRow) {
                         cell.setText(null);
                         cell.setBackground(Theme.getThemedDrawable(mContext,
                                 R.drawable.greydivider_bottom, Theme.key_windowBackgroundGrayShadow));
@@ -280,15 +409,11 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
 
         @Override
         public int getItemViewType(int position) {
-            if (position == aboutRow) {
+            if (position == headerRow) {
                 return TYPE_ABOUT;
-            } else if (position == categoriesHeaderRow || position == linksHeaderRow) {
-                return TYPE_HEADER;
-            } else if (position == categoriesDividerRow) {
-                // Промежуток между секциями — тень фиксированной высоты. TextInfoPrivacyCell
-                // здесь держал высоту под подпись, которой нет, и оставлял пустое поле.
+            } else if (position == headerShadowRow || position == featuredShadowRow) {
                 return TYPE_SHADOW;
-            } else if (position == linksDividerRow) {
+            } else if (position == footerShadowRow) {
                 return TYPE_INFO_PRIVACY;
             }
             return TYPE_TEXT;

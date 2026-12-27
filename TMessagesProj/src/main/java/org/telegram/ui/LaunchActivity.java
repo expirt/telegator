@@ -711,6 +711,9 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         checkLayout();
         checkSystemBarColors();
         handleIntent(getIntent(), false, savedInstanceState != null, false, null, true, true);
+        if (savedInstanceState == null) {
+            maybeRestoreLastScreen(getIntent());
+        }
         try {
             String os1 = Build.DISPLAY;
             String os2 = Build.USER;
@@ -7251,6 +7254,7 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
             VoIPPiPView.getInstance().onPause();
         }
         SpoilerEffect2.pause(true);
+        saveLastScreenState();
         //if (refreshRateController != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
         //    refreshRateController.stop();
         //}
@@ -7291,6 +7295,88 @@ public class LaunchActivity extends BasePermissionsActivity implements INavigati
         }
         if (RtmpStreamActivity.instance != null) {
             RtmpStreamActivity.instance.onPause();
+        }
+        saveLastScreenState();
+    }
+
+    private void saveLastScreenState() {
+        try {
+            if (actionBarLayout == null || actionBarLayout.getFragmentStack().isEmpty()) {
+                return;
+            }
+            BaseFragment last = actionBarLayout.getFragmentStack().get(actionBarLayout.getFragmentStack().size() - 1);
+            if (last instanceof ChatActivity) {
+                ChatActivity ca = (ChatActivity) last;
+                long did = ca.getDialogId();
+                long tid = ca.isTopic && ca.getChatMode() == 0 ? ca.getTopicId() : 0L;
+                if (did != 0) {
+                    app.exteraless.utils.NavigationStateStore.saveLastScreen(
+                            app.exteraless.utils.NavigationStateStore.SCREEN_CHAT, did, tid);
+                    return;
+                }
+            } else if (last instanceof app.exteraless.settings.OpenExteraSettingsActivity) {
+                app.exteraless.utils.NavigationStateStore.saveLastScreen(
+                        app.exteraless.utils.NavigationStateStore.SCREEN_EXTERA_SETTINGS, 0L, 0L);
+                return;
+            } else if (last instanceof ProfileActivity && ((ProfileActivity) last).isSettings()) {
+                app.exteraless.utils.NavigationStateStore.saveLastScreen(
+                        app.exteraless.utils.NavigationStateStore.SCREEN_SETTINGS, 0L, 0L);
+                return;
+            }
+            app.exteraless.utils.NavigationStateStore.saveLastScreen(
+                    app.exteraless.utils.NavigationStateStore.SCREEN_NONE, 0L, 0L);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void maybeRestoreLastScreen(Intent intent) {
+        try {
+            if (intent == null || !Intent.ACTION_MAIN.equals(intent.getAction()) || intent.getData() != null) {
+                return;
+            }
+            if (intent.getExtras() != null && !intent.getExtras().isEmpty()) {
+                return;
+            }
+            if (actionBarLayout == null || actionBarLayout.getFragmentStack().size() > 1) {
+                return;
+            }
+            app.exteraless.utils.NavigationStateStore.LastScreen last =
+                    app.exteraless.utils.NavigationStateStore.consumeLastScreenForColdStart();
+            if (last == null) {
+                return;
+            }
+            AndroidUtilities.runOnUIThread(() -> {
+                try {
+                    if (actionBarLayout == null || actionBarLayout.getFragmentStack().size() > 1) {
+                        app.exteraless.utils.NavigationStateStore.markRestoreCompleted();
+                        return;
+                    }
+                    if (app.exteraless.utils.NavigationStateStore.SCREEN_CHAT.equals(last.type) && last.dialogId != 0) {
+                        Bundle args = new Bundle();
+                        if (DialogObject.isUserDialog(last.dialogId)) {
+                            args.putLong("user_id", last.dialogId);
+                        } else {
+                            args.putLong("chat_id", -last.dialogId);
+                        }
+                        if (last.topicId != 0) {
+                            args.putLong("topic_id", last.topicId);
+                        }
+                        presentFragment(new ChatActivity(args), false, true);
+                    } else if (app.exteraless.utils.NavigationStateStore.SCREEN_EXTERA_SETTINGS.equals(last.type)) {
+                        presentFragment(new app.exteraless.settings.OpenExteraSettingsActivity(), false, true);
+                    } else if (app.exteraless.utils.NavigationStateStore.SCREEN_SETTINGS.equals(last.type)) {
+                        Bundle args = new Bundle();
+                        args.putLong("user_id", UserConfig.getInstance(currentAccount).getClientUserId());
+                        args.putBoolean("my_profile", true);
+                        args.putBoolean("is_settings", true);
+                        presentFragment(new ProfileActivity(args), false, true);
+                    }
+                } catch (Throwable ignored) {
+                } finally {
+                    app.exteraless.utils.NavigationStateStore.markRestoreCompleted();
+                }
+            }, 120);
+        } catch (Throwable ignored) {
         }
     }
 

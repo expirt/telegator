@@ -6930,7 +6930,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
             buttonsGlass.setSimpleProgress(getHeaderButtonsSimpleFactor());
             buttonsGlass.setColoredProgress(getBackdropProgress());
         }
-        final int iconsColor = ColorUtils.blendARGB(profileIconsColor, getContentColor(Theme.key_windowBackgroundWhiteBlackText), getHeaderSimpleFactor());
+        final int baseIconsColor = Color.alpha(profileIconsColor) == 0
+                ? getThemedColor(Theme.key_actionBarDefaultIcon)
+                : profileIconsColor;
+        final int iconsColor = ColorUtils.blendARGB(baseIconsColor, getContentColor(Theme.key_windowBackgroundWhiteBlackText), getHeaderSimpleFactor());
         if (headerIconsColor != iconsColor) {
             headerIconsColor = iconsColor;
             simpleActionBar.setItemsColor(iconsColor, false);
@@ -8929,6 +8932,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 updateHeaderBar();
             }
         };
+        headerIconsColor = 0;
         simpleActionBar.setTitlesAlpha(0f);
         if (!fragmentOpened && !hasMainTabs && playProfileAnimation != 0 && allowProfileAnimation && !disableProfileAnimation) {
             // opening from a chat the header comes in with the transition, over the chat's own until then
@@ -11251,7 +11255,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
         topView.setBackgroundColor(ColorUtils.blendARGB(actionBarColor, color, progress));
         timerDrawable.setBackgroundColor(ColorUtils.blendARGB(actionBarColor2, color, progress));
 
-        color = peerColor != null ? Color.WHITE : AvatarDrawable.getIconColorForId(userId != 0 || ChatObject.isChannel(chatId, currentAccount) && !currentChat.megagroup ? 5 : chatId, resourcesProvider);
+        color = peerColor != null ? Color.WHITE : (newDesign ? getThemedColor(Theme.key_actionBarDefaultIcon) : AvatarDrawable.getIconColorForId(userId != 0 || ChatObject.isChannel(chatId, currentAccount) && !currentChat.megagroup ? 5 : chatId, resourcesProvider));
         int iconColor = getThemedColor(Theme.key_actionBarDefaultIcon);
         actionBar.setItemsColor(ColorUtils.blendARGB(iconColor, color, avatarAnimationProgress), false);
 

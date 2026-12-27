@@ -1712,6 +1712,12 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 }
             }
         }
+        if (initialTab == -1 && did != 0) {
+            int savedTab = app.exteraless.utils.NavigationStateStore.getSharedMediaTab(did, topicId);
+            if (savedTab >= 0 && savedTab < hasMedia.length && (hasMedia[savedTab] == -1 || hasMedia[savedTab] > 0)) {
+                this.initialTab = savedTab;
+            }
+        }
         onTabProgress(initialTab);
         info = chatInfo;
         this.userInfo = userInfo;
@@ -4250,6 +4256,8 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
                 if (mediaPages[0].selectedType == id) {
                     return;
                 }
+                saveCurrentSharedMediaState();
+                app.exteraless.utils.NavigationStateStore.saveSharedMediaTab(dialog_id, topicId, id);
                 if (storiesContainer != null && id == TAB_STORIES) {
                     storiesContainer.selectTabWithId(0, 1f);
                 }
@@ -4961,7 +4969,46 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         return false;
     }
 
+    private void saveCurrentSharedMediaState() {
+        if (dialog_id == 0 || mediaPages == null || mediaPages.length == 0 || mediaPages[0] == null) {
+            return;
+        }
+        int tabType = mediaPages[0].selectedType;
+        if (tabType < 0) {
+            return;
+        }
+        app.exteraless.utils.NavigationStateStore.saveSharedMediaTab(dialog_id, topicId, tabType);
+        if (mediaPages[0].layoutManager != null && mediaPages[0].listView != null) {
+            int pos = mediaPages[0].layoutManager.findFirstVisibleItemPosition();
+            if (pos >= 0) {
+                View firstView = mediaPages[0].layoutManager.findViewByPosition(pos);
+                int off = firstView != null ? firstView.getTop() - mediaPages[0].listView.getPaddingTop() : 0;
+                app.exteraless.utils.NavigationStateStore.saveSharedMediaScroll(dialog_id, topicId, tabType, pos, off);
+            }
+        }
+    }
+
+    private void restoreSharedMediaScroll(final MediaPage page) {
+        if (dialog_id == 0 || page == null || page.listView == null || page.layoutManager == null) {
+            return;
+        }
+        final int tabType = page.selectedType;
+        final int[] saved = app.exteraless.utils.NavigationStateStore.getSharedMediaScroll(dialog_id, topicId, tabType);
+        if (saved == null || saved[0] < 0) {
+            return;
+        }
+        page.listView.post(() -> {
+            if (page.selectedType == tabType && page.listView != null && page.layoutManager != null) {
+                RecyclerView.Adapter<?> ad = page.listView.getAdapter();
+                if (ad != null && saved[0] < ad.getItemCount()) {
+                    page.layoutManager.scrollToPositionWithOffset(saved[0], saved[1]);
+                }
+            }
+        });
+    }
+
     public void onDestroy() {
+        saveCurrentSharedMediaState();
         observersGroup.removeAllObservers();
 
         if (storiesAdapter != null && storiesAdapter.storiesList != null) {
@@ -6680,6 +6727,7 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
     }
 
     public void onPause() {
+        saveCurrentSharedMediaState();
         if (savedMessagesContainer != null) {
             savedMessagesContainer.onPause();
         }
@@ -7546,6 +7594,9 @@ public class SharedMediaLayout extends FrameLayout implements Theme.Colorable, N
         if (viewPool != null) {
             mediaPages[a].listView.setRecycledViewPool(viewPool);
             mediaPages[a].animationSupportingListView.setRecycledViewPool(viewPool);
+        }
+        if (!searching) {
+            restoreSharedMediaScroll(mediaPages[a]);
         }
 
         if (searchItemState == 2 && isHeaderSearchFieldVisible()) {
