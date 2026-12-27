@@ -659,6 +659,10 @@ public class ProfileSearchCell extends BaseCell implements NotificationCenter.No
         CharSequence nameStringFinal = TextUtils.ellipsize(nameString, currentNamePaint, nameWidth - dp(12), TextUtils.TruncateAt.END);
         if (nameStringFinal != null) {
             nameStringFinal = Emoji.replaceEmoji(nameStringFinal, currentNamePaint.getFontMetricsInt(), false);
+        if (user != null && !savedMessages && user.id != 0) {
+            nameStringFinal = app.exteraless.contacts.ContactCustomEmoji.applyToDisplayName(
+                    user.id, nameStringFinal, currentNamePaint.getFontMetricsInt());
+        }
         }
         nameLayout = new StaticLayout(nameStringFinal, currentNamePaint, nameWidth, Layout.Alignment.ALIGN_NORMAL, 1.0f, 0.0f, false);
 

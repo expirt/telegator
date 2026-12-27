@@ -22428,6 +22428,7 @@ public class ChatActivity extends BaseFragment implements
         if (avatarContainer == null || isFeedSearch()) {
             return;
         }
+        avatarContainer.titleContactEmojiUserId = (currentChat == null && currentUser != null && !currentUser.self && !MessagesController.isSupportUser(currentUser) && chatMode != MODE_SCHEDULED && chatMode != MODE_PINNED) ? currentUser.id : 0L;
         if (chatMode == MODE_SUGGESTIONS && currentChat != null) {
             if (isSubscriberSuggestions) {
                 avatarContainer.setTitle(ForumUtilities.getMonoForumTitle(currentAccount, currentChat), currentChat.scam, currentChat.fake, currentChat.verified, false, null, animated);

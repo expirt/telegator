@@ -1220,10 +1220,16 @@ public class ChatAvatarContainer extends FrameLayout implements FactorAnimator.T
         setTitle(value, scam, fake, spam, verified, premium, emojiStatus, animated, false);
     }
 
+    public long titleContactEmojiUserId;
+
     public void setTitle(CharSequence value, boolean scam, boolean fake, boolean spam, boolean verified, boolean premium, TLRPC.EmojiStatus emojiStatus, boolean animated, boolean scrollable) {
         if (value != null) {
             value = MessageHelper.zalgoFilter(value);
             value = Emoji.replaceEmoji(value, titleTextView.getPaint().getFontMetricsInt(), false);
+            if (titleContactEmojiUserId != 0) {
+                value = app.exteraless.contacts.ContactCustomEmoji.applyToDisplayName(
+                        titleContactEmojiUserId, value, titleTextView.getPaint().getFontMetricsInt());
+            }
         }
 
         titleTextView.setText(value);

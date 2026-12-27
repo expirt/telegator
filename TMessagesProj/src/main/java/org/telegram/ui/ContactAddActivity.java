@@ -214,14 +214,18 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
                         user.contact = true;
                         final TLRPC.TL_textWithEntities note = noteField.getTextWithEntities();
                         getMessagesController().putUser(user, false);
+                        app.exteraless.contacts.ContactCustomEmoji.saveInlineNames(
+                                user_id,
+                                firstNameField.editText.getText(),
+                                lastNameField.editText.getText()
+                        );
                         if (customEmojiChanged) {
                             app.exteraless.contacts.ContactCustomEmoji.set(user_id, pendingCustomEmojiId);
-                            getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS);
                         }
                         getContactsController().addContact(user, note, needAddException && checkShare);
                         SharedPreferences preferences = MessagesController.getNotificationsSettings(currentAccount);
                         preferences.edit().putInt("dialog_bar_vis3" + user_id, 3).commit();
-                        getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME);
+                        getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_NAME | MessagesController.UPDATE_MASK_EMOJI_STATUS);
                         getNotificationCenter().postNotificationName(NotificationCenter.peerSettingsDidLoad, user_id);
                         if (userInfo != null) {
                             if (note != null && note.text.length() > 0) {
@@ -308,52 +312,7 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         firstNameField.setDivider(true);
         Long existingEmoji = app.exteraless.contacts.ContactCustomEmoji.get(user_id);
         pendingCustomEmojiId = existingEmoji != null ? existingEmoji : 0L;
-        android.widget.ImageView emojiPickerBtn = new android.widget.ImageView(context);
-        emojiPickerBtn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
-        emojiPickerBtn.setImageResource(pendingCustomEmojiId != 0L ? R.drawable.msg_emoji_smiles : R.drawable.input_smile);
-        emojiPickerBtn.setColorFilter(new android.graphics.PorterDuffColorFilter(
-                Theme.getColor(pendingCustomEmojiId != 0L ? Theme.key_windowBackgroundWhiteBlueIcon : Theme.key_windowBackgroundWhiteGrayIcon),
-                android.graphics.PorterDuff.Mode.SRC_IN));
-        emojiPickerBtn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector)));
-        emojiPickerBtn.setOnClickListener(v -> {
-            final org.telegram.ui.SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow[] popup =
-                    new org.telegram.ui.SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow[1];
-            org.telegram.ui.SelectAnimatedEmojiDialog emojiDialog = new org.telegram.ui.SelectAnimatedEmojiDialog(
-                    ContactAddActivity.this,
-                    context,
-                    true,
-                    null,
-                    org.telegram.ui.SelectAnimatedEmojiDialog.TYPE_EMOJI_STATUS,
-                    resourcesProvider
-            ) {
-                @Override
-                protected void onEmojiSelected(View view, Long documentId, TLRPC.Document document,
-                                               org.telegram.tgnet.tl.TL_stars.TL_starGiftUnique gift, Integer until) {
-                    pendingCustomEmojiId = documentId != null ? documentId : 0L;
-                    customEmojiChanged = true;
-                    app.exteraless.contacts.ContactCustomEmoji.set(user_id, pendingCustomEmojiId);
-                    getNotificationCenter().postNotificationName(NotificationCenter.updateInterfaces, MessagesController.UPDATE_MASK_EMOJI_STATUS);
-                    emojiPickerBtn.setImageResource(pendingCustomEmojiId != 0L ? R.drawable.msg_emoji_smiles : R.drawable.input_smile);
-                    emojiPickerBtn.setColorFilter(new android.graphics.PorterDuffColorFilter(
-                            Theme.getColor(pendingCustomEmojiId != 0L ? Theme.key_windowBackgroundWhiteBlueIcon : Theme.key_windowBackgroundWhiteGrayIcon),
-                            android.graphics.PorterDuff.Mode.SRC_IN));
-                    if (popup[0] != null) {
-                        popup[0].dismiss();
-                    }
-                }
-            };
-            if (pendingCustomEmojiId != 0L) {
-                emojiDialog.setSelected(pendingCustomEmojiId);
-            }
-            popup[0] = new org.telegram.ui.SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow(
-                    emojiDialog,
-                    AndroidUtilities.dp(320),
-                    AndroidUtilities.dp(360)
-            );
-            popup[0].showAsDropDown(emojiPickerBtn, -AndroidUtilities.dp(276), 0);
-            popup[0].dimBehind();
-        });
-        firstNameField.addView(emojiPickerBtn, LayoutHelper.createFrame(44, 44, android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
+        attachInlineEmojiPicker(context, firstNameField);
         firstNameField.editText.setOnEditorActionListener((textView, i, keyEvent) -> {
             if (i == EditorInfo.IME_ACTION_NEXT) {
                 lastNameField.editText.requestFocus();
@@ -369,23 +328,26 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
                 focused = hasFocus;
             }
         });
-        firstNameField.setText(firstNameFromCard);
+        firstNameField.setText(app.exteraless.contacts.ContactCustomEmoji.applyToField(
+                user_id, false, firstNameFromCard, firstNameField.editText.getPaint().getFontMetricsInt()));
 
         lastNameField = new EditTextCell(context, getString(R.string.LastName), false, false, -1, resourcesProvider);
         lastNameField.editText.setImeOptions(EditorInfo.IME_ACTION_NEXT);
         ThemeBind.backgroundColor(lastNameField, Theme.key_windowBackgroundWhite, getResourceProvider());
+        attachInlineEmojiPicker(context, lastNameField);
         lastNameField.editText.setOnEditorActionListener((textView, i, keyEvent) -> {
             if (i == EditorInfo.IME_ACTION_DONE) {
                 doneButton.performClick();
                 return true;
             } else if (i == EditorInfo.IME_ACTION_NEXT) {
                 noteField.editText.requestFocus();
-                noteField.editText.setSelection(lastNameField.editText.length());
+                noteField.editText.setSelection(noteField.editText.length());
                 return true;
             }
             return false;
         });
-        lastNameField.setText(lastNameFromCard);
+        lastNameField.setText(app.exteraless.contacts.ContactCustomEmoji.applyToField(
+                user_id, true, lastNameFromCard, lastNameField.editText.getPaint().getFontMetricsInt()));
 
         noteField = new EditTextCell(context, getString(R.string.AddNotes), true, true, getMessagesController().config.contactNoteLengthLimit.get(), resourcesProvider);
         ThemeBind.linkTextColor(noteField.editText, Theme.key_chat_messageLinkIn, getResourceProvider());
@@ -1121,5 +1083,76 @@ public class ContactAddActivity extends BaseFragment implements NotificationCent
         keys.add(Theme.key_windowBackgroundWhiteHintText);
         keys.add(Theme.key_actionBarDefaultSelector);
         keys.add(Theme.key_actionBarDefaultTitle);
+    }
+
+    private void attachInlineEmojiPicker(Context context, EditTextCell field) {
+        field.editText.setPadding(
+                field.editText.getPaddingLeft(),
+                field.editText.getPaddingTop(),
+                field.editText.getPaddingRight() + AndroidUtilities.dp(48),
+                field.editText.getPaddingBottom()
+        );
+        android.widget.ImageView btn = new android.widget.ImageView(context);
+        btn.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+        btn.setImageResource(R.drawable.input_smile);
+        btn.setColorFilter(new android.graphics.PorterDuffColorFilter(
+                Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon),
+                android.graphics.PorterDuff.Mode.SRC_IN));
+        btn.setBackground(Theme.createSelectorDrawable(Theme.getColor(Theme.key_listSelector)));
+        btn.setOnClickListener(v -> {
+            field.editText.requestFocus();
+            org.telegram.ui.SelectAnimatedEmojiDialog emojiDialog = new org.telegram.ui.SelectAnimatedEmojiDialog(
+                    ContactAddActivity.this,
+                    context,
+                    true,
+                    null,
+                    org.telegram.ui.SelectAnimatedEmojiDialog.TYPE_EMOJI_STATUS,
+                    resourcesProvider
+            ) {
+                @Override
+                protected void onEmojiSelected(View view, Long documentId, TLRPC.Document document,
+                                               org.telegram.tgnet.tl.TL_stars.TL_starGiftUnique gift, Integer until) {
+                    if (documentId == null || documentId == 0L) {
+                        return;
+                    }
+                    String alt = document != null ? MessageObject.findAnimatedEmojiEmoticon(document, "\u2B50") : "\u2B50";
+                    if (TextUtils.isEmpty(alt)) {
+                        alt = "\u2B50";
+                    }
+                    android.text.SpannableString spanStr = new android.text.SpannableString(alt);
+                    org.telegram.ui.Components.AnimatedEmojiSpan span = document != null
+                            ? new org.telegram.ui.Components.AnimatedEmojiSpan(document, field.editText.getPaint().getFontMetricsInt())
+                            : new org.telegram.ui.Components.AnimatedEmojiSpan(documentId, field.editText.getPaint().getFontMetricsInt());
+                    spanStr.setSpan(span, 0, spanStr.length(), android.text.Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
+                    android.text.Editable editable = field.editText.getText();
+                    if (editable != null) {
+                        int start = Math.max(0, field.editText.getSelectionStart());
+                        int end = Math.max(0, field.editText.getSelectionEnd());
+                        if (start > end) {
+                            int tmp = start;
+                            start = end;
+                            end = tmp;
+                        }
+                        if (start > editable.length()) {
+                            start = editable.length();
+                        }
+                        if (end > editable.length()) {
+                            end = editable.length();
+                        }
+                        editable.replace(start, end, spanStr);
+                        field.editText.setSelection(Math.min(start + spanStr.length(), editable.length()));
+                    }
+                }
+            };
+            org.telegram.ui.SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow popup =
+                    new org.telegram.ui.SelectAnimatedEmojiDialog.SelectAnimatedEmojiDialogWindow(
+                            emojiDialog,
+                            AndroidUtilities.dp(320),
+                            AndroidUtilities.dp(360)
+                    );
+            popup.showAsDropDown(btn, -AndroidUtilities.dp(276), 0);
+            popup.dimBehind();
+        });
+        field.addView(btn, LayoutHelper.createFrame(44, 44, android.view.Gravity.RIGHT | android.view.Gravity.CENTER_VERTICAL, 0, 0, 8, 0));
     }
 }

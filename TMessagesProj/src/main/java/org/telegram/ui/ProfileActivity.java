@@ -13056,6 +13056,10 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                 newString = Emoji.replaceEmoji(newString, nameTextView.getPaint().getFontMetricsInt(), false);
             } catch (Exception ignore) {
             }
+            if (user != null && user.id != 0) {
+                newString = app.exteraless.contacts.ContactCustomEmoji.applyToDisplayName(
+                        user.id, newString, nameTextView.getPaint().getFontMetricsInt());
+            }
             if (copyFromChatActivity) {
                 ChatActivity chatActivity = (ChatActivity) prevFragment;
                 BackupImageView fromAvatarImage = chatActivity.avatarContainer.getAvatarImageView();

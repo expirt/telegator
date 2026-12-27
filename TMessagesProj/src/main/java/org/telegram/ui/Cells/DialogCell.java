@@ -2562,6 +2562,10 @@ public class DialogCell extends BaseCell implements StoriesListPlaceProvider.Ava
                 nameStringFinal = TextUtils.ellipsize(nameStringFinal, Theme.dialogs_namePaint[paintIndex], ellipsizeWidth, TextUtils.TruncateAt.END);
             }
             nameStringFinal = Emoji.replaceEmoji(nameStringFinal, Theme.dialogs_namePaint[paintIndex].getFontMetricsInt(), false);
+            if (user != null && encryptedChat == null && currentDialogFolderId == 0 && !isTopic && user.id != 0) {
+                nameStringFinal = app.exteraless.contacts.ContactCustomEmoji.applyToDisplayName(
+                        user.id, nameStringFinal, Theme.dialogs_namePaint[paintIndex].getFontMetricsInt());
+            }
             if (message != null && message.hasHighlightedWords()) {
                 CharSequence s = AndroidUtilities.highlightText(nameStringFinal, message.highlightedWords, resourcesProvider);
                 if (s != null) {

@@ -688,6 +688,10 @@ public class UserCell extends FrameLayout implements NotificationCenter.Notifica
                 try {
                     name = Emoji.replaceEmoji(name, nameTextView.getPaint().getFontMetricsInt(), false);
                 } catch (Exception ignore) {}
+                if (currentUser != null && currentUser.id != 0) {
+                    name = app.exteraless.contacts.ContactCustomEmoji.applyToDisplayName(
+                            currentUser.id, name, nameTextView.getPaint().getFontMetricsInt());
+                }
             }
             nameTextView.setText(name);
         }
