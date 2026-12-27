@@ -191,14 +191,15 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
     private static void applyChevron(TextCell cell) {
         cell.setImageLeft(21);
         cell.setOffsetFromImage(71);
-        if (cell.valueImageView != null) {
-            cell.valueImageView.setImageResource(R.drawable.msg_arrowright);
-            cell.valueImageView.setScaleX(LocaleController.isRTL ? -1f : 1f);
-            cell.valueImageView.setColorFilter(new PorterDuffColorFilter(
+        ImageView chevron = cell.getValueImageView();
+        if (chevron != null) {
+            chevron.setImageResource(R.drawable.msg_arrowright);
+            chevron.setScaleX(LocaleController.isRTL ? -1f : 1f);
+            chevron.setColorFilter(new PorterDuffColorFilter(
                     Theme.getColor(Theme.key_windowBackgroundWhiteGrayIcon),
                     PorterDuff.Mode.MULTIPLY
             ));
-            cell.valueImageView.setVisibility(View.VISIBLE);
+            chevron.setVisibility(View.VISIBLE);
         }
     }
 
@@ -311,7 +312,7 @@ public class OpenExteraSettingsActivity extends BaseNekoSettingsActivity {
         @Override
         public void draw(Canvas canvas, CharSequence text, int start, int end, float x, int top, int y, int bottom, Paint paint) {
             float w = textPaint.measureText(label);
-            Paint.FontMetrics fm = textPaint.fontMetrics;
+            Paint.FontMetrics fm = textPaint.getFontMetrics();
             float cy = y + (paint.ascent() + paint.descent()) / 2f;
             float half = (fm.descent - fm.ascent) / 2f + padY;
             float left = x + AndroidUtilities.dp(1f);
